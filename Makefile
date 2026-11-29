@@ -8,10 +8,10 @@ install:
 	pnpm install
 
 update:
-	pnpm update --latest
-	pnpm add -D eslint@9.39.4
-	pnpm add -D typescript@6
-	pnpm audit --prod
+	pnpm update --latest '!eslint' '!typescript'
+	pnpm update eslint typescript
+	pnpm peers check
+	pnpm audit
 
 build:
 	pnpm run build
