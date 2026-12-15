@@ -70,18 +70,17 @@ measure a;
 OPENQASM 3.0;
 include "stdgates.inc";
 
-def inv_qft(qubit[3] q) {
-    h q[2];
+const int n = 3;
 
-    cp(-pi / 2) q[2], q[1];
-    h q[1];
-
-    cp(-pi / 4) q[2], q[0];
-    cp(-pi / 2) q[1], q[0];
-    h q[0];
+def inv_qft(qubit[n] q) {
+    for int i in [n - 1:-1:0] {
+        for int j in [n - 1:-1:i + 1] {
+            cp(-pi / 2 ** (j - i)) q[j], q[i];
+        }
+        h q[i];
+    }
 }
 
-const int n = 3;
 qubit[n] c;
 qubit a;
 
@@ -112,44 +111,17 @@ inv_qft(c);
 OPENQASM 3.0;
 include "stdgates.inc";
 
-def inv_qft(qubit[7] q) {
-    h q[6];
+const int n = 7;
 
-    cp(-pi / 2) q[6], q[5];
-    h q[5];
-
-    cp(-pi / 4) q[6], q[4];
-    cp(-pi / 2) q[5], q[4];
-    h q[4];
-
-    cp(-pi / 8) q[6], q[3];
-    cp(-pi / 4) q[5], q[3];
-    cp(-pi / 2) q[4], q[3];
-    h q[3];
-
-    cp(-pi / 16) q[6], q[2];
-    cp(-pi / 8) q[5], q[2];
-    cp(-pi / 4) q[4], q[2];
-    cp(-pi / 2) q[3], q[2];
-    h q[2];
-
-    cp(-pi / 32) q[6], q[1];
-    cp(-pi / 16) q[5], q[1];
-    cp(-pi / 8) q[4], q[1];
-    cp(-pi / 4) q[3], q[1];
-    cp(-pi / 2) q[2], q[1];
-    h q[1];
-
-    cp(-pi / 64) q[6], q[0];
-    cp(-pi / 32) q[5], q[0];
-    cp(-pi / 16) q[4], q[0];
-    cp(-pi / 8) q[3], q[0];
-    cp(-pi / 4) q[2], q[0];
-    cp(-pi / 2) q[1], q[0];
-    h q[0];
+def inv_qft(qubit[n] q) {
+    for int i in [n - 1:-1:0] {
+        for int j in [n - 1:-1:i + 1] {
+            cp(-pi / 2 ** (j - i)) q[j], q[i];
+        }
+        h q[i];
+    }
 }
 
-const int n = 7;
 qubit[n] c;
 qubit a;
 
@@ -190,6 +162,8 @@ inv_qft(c);
 OPENQASM 3.0;
 include "stdgates.inc";
 
+const int n = 3;
+
 def modexp(qubit[3] q, qubit[4] a) {
     // controlled-U^(2^0)
     cx q[0], a[1];
@@ -205,15 +179,13 @@ def modexp(qubit[3] q, qubit[4] a) {
     cx a[3], a[1];
 }
 
-def inv_qft(qubit[3] q) {
-    h q[2];
-
-    cp(-pi / 2) q[2], q[1];
-    h q[1];
-
-    cp(-pi / 4) q[2], q[0];
-    cp(-pi / 2) q[1], q[0];
-    h q[0];
+def inv_qft(qubit[n] q) {
+    for int i in [n - 1:-1:0] {
+        for int j in [n - 1:-1:i + 1] {
+            cp(-pi / 2 ** (j - i)) q[j], q[i];
+        }
+        h q[i];
+    }
 }
 
 // N=15, a=7
@@ -319,6 +291,8 @@ measure a;
 OPENQASM 3.0;
 include "stdgates.inc";
 
+const int n = 3;
+
 gate xor q0, q1, q2 {
     cx q0, q2;
     cx q1, q2;
@@ -353,18 +327,15 @@ def controlledG(qubit[4] r, qubit[4] scratch, qubit c, qubit a) {
     diffuser(c, r);
 }
 
-def inv_qft(qubit[3] q) {
-    h q[2];
-
-    cp(-pi / 2) q[2], q[1];
-    h q[1];
-
-    cp(-pi / 4) q[2], q[0];
-    cp(-pi / 2) q[1], q[0];
-    h q[0];
+def inv_qft(qubit[n] q) {
+    for int i in [n - 1:-1:0] {
+        for int j in [n - 1:-1:i + 1] {
+            cp(-pi / 2 ** (j - i)) q[j], q[i];
+        }
+        h q[i];
+    }
 }
 
-const int n = 3;
 qubit[n] c;
 qubit[4] r;
 qubit[4] scratch;
