@@ -77,6 +77,7 @@ def inv_qft(qubit[n] q) {
         for int j in [n - 1:-1:i + 1] {
             cp(-pi / 2 ** (j - i)) q[j], q[i];
         }
+
         h q[i];
     }
 }
@@ -118,6 +119,7 @@ def inv_qft(qubit[n] q) {
         for int j in [n - 1:-1:i + 1] {
             cp(-pi / 2 ** (j - i)) q[j], q[i];
         }
+
         h q[i];
     }
 }
@@ -132,13 +134,9 @@ h c;
 x a;
 
 // controlled-U^(2^i)
-cp(1 * pi / 3) c[0], a;
-cp(2 * pi / 3) c[1], a;
-cp(4 * pi / 3) c[2], a;
-cp(8 * pi / 3) c[3], a;
-cp(16 * pi / 3) c[4], a;
-cp(32 * pi / 3) c[5], a;
-cp(64 * pi / 3) c[6], a;
+for int i in [0:n - 1] {
+    cp(2 ** i * pi / 3) c[i], a;
+}
 
 inv_qft(c);
 `
@@ -184,6 +182,7 @@ def inv_qft(qubit[n] q) {
         for int j in [n - 1:-1:i + 1] {
             cp(-pi / 2 ** (j - i)) q[j], q[i];
         }
+
         h q[i];
     }
 }
@@ -332,6 +331,7 @@ def inv_qft(qubit[n] q) {
         for int j in [n - 1:-1:i + 1] {
             cp(-pi / 2 ** (j - i)) q[j], q[i];
         }
+
         h q[i];
     }
 }
