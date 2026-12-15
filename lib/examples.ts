@@ -12,9 +12,7 @@ export const examples: Example[] = [
 // The final state is (|00> + |11>)/sqrt(2).
 
 OPENQASM 3.0;
-
-gate h q { U(pi/2.0, 0, pi) q; gphase(-pi/4); }
-gate cx c, t { ctrl @ U(pi, 0, pi) c, t; ctrl @ gphase(-pi/2) c; }
+include "stdgates.inc";
 
 qubit[2] q;
 reset q;
@@ -27,36 +25,33 @@ cx q[0], q[1];
         name: "Quantum Teleportation",
         code: `// Quantum Teleportation
 //
-// Transfers the state of psi to t using entanglement and classical communication.
-// The final state of t is the same as the initial state of psi: 0.92|0> + 0.27(1+i))|1>.
+// Transfers the state of psi to target using entanglement and classical communication.
+// The final state of target is the same as the initial state of psi: 0.92|0> + 0.27(1+i))|1>.
 
 OPENQASM 3.0;
-
-gate h q { U(pi/2.0, 0, pi) q; gphase(-pi/4); }
-gate cx c, t { ctrl @ U(pi, 0, pi) c, t; ctrl @ gphase(-pi/2) c; }
-gate cz c, t { ctrl @ U(0, pi, 0) c, t; }
+include "stdgates.inc";
 
 qubit psi;
 qubit a;
-qubit t;
+qubit target;
 
 reset psi;
 reset a;
-reset t;
+reset target;
 
 // psi = 0.92|0> + 0.27(1+i))|1>
-U(pi/4, pi/4, pi/4) psi;
-gphase(-pi/8);
+U(pi / 4, pi / 4, pi / 4) psi;
+gphase(-pi / 8);
 
 h a;
-cx a, t;
+cx a, target;
 cx psi, a;
 h psi;
 
-cx a, t;
-cz psi, t;
+cx a, target;
+cz psi, target;
 
-// t = 0.92|0> + 0.27(1+i))|1>
+// target = 0.92|0> + 0.27(1+i))|1>
 measure psi;
 measure a;
 `,
@@ -73,19 +68,16 @@ measure a;
 // The expected phase is phi = 1/8 = 0.001 in binary.
 
 OPENQASM 3.0;
-
-gate h q { U(pi/2, 0, pi) q; gphase(-pi/4); }
-gate x q { U(pi, 0, pi) q; gphase(-pi/2); }
-gate cr(theta) c, t { ctrl @ U(0, 0, theta) c, t; }
+include "stdgates.inc";
 
 def inv_qft(qubit[3] q) {
     h q[2];
 
-    cr(-pi/2) q[2], q[1];
+    cp(-pi / 2) q[2], q[1];
     h q[1];
 
-    cr(-pi/4) q[2], q[0];
-    cr(-pi/2) q[1], q[0];
+    cp(-pi / 4) q[2], q[0];
+    cp(-pi / 2) q[1], q[0];
     h q[0];
 }
 
@@ -100,9 +92,9 @@ h c;
 x a;
 
 // controlled-U^(2^i)
-cr(1*pi/4) c[0], a;
-cr(2*pi/4) c[1], a;
-cr(4*pi/4) c[2], a;
+cp(1 * pi / 4) c[0], a;
+cp(2 * pi / 4) c[1], a;
+cp(4 * pi / 4) c[2], a;
 
 inv_qft(c);
 `
@@ -118,45 +110,42 @@ inv_qft(c);
 // The expected phase is phi = 1/6 = 0.001010101... in binary.
 
 OPENQASM 3.0;
-
-gate h q { U(pi/2, 0, pi) q; gphase(-pi/4); }
-gate x q { U(pi, 0, pi) q; gphase(-pi/2); }
-gate cr(theta) c, t { ctrl @ U(0, 0, theta) c, t; }
+include "stdgates.inc";
 
 def inv_qft(qubit[7] q) {
     h q[6];
 
-    cr(-pi/2) q[6], q[5];
+    cp(-pi / 2) q[6], q[5];
     h q[5];
 
-    cr(-pi/4) q[6], q[4];
-    cr(-pi/2) q[5], q[4];
+    cp(-pi / 4) q[6], q[4];
+    cp(-pi / 2) q[5], q[4];
     h q[4];
 
-    cr(-pi/8) q[6], q[3];
-    cr(-pi/4) q[5], q[3];
-    cr(-pi/2) q[4], q[3];
+    cp(-pi / 8) q[6], q[3];
+    cp(-pi / 4) q[5], q[3];
+    cp(-pi / 2) q[4], q[3];
     h q[3];
 
-    cr(-pi/16) q[6], q[2];
-    cr(-pi/ 8) q[5], q[2];
-    cr(-pi/ 4) q[4], q[2];
-    cr(-pi/ 2) q[3], q[2];
+    cp(-pi / 16) q[6], q[2];
+    cp(-pi / 8) q[5], q[2];
+    cp(-pi / 4) q[4], q[2];
+    cp(-pi / 2) q[3], q[2];
     h q[2];
 
-    cr(-pi/32) q[6], q[1];
-    cr(-pi/16) q[5], q[1];
-    cr(-pi/ 8) q[4], q[1];
-    cr(-pi/ 4) q[3], q[1];
-    cr(-pi/ 2) q[2], q[1];
+    cp(-pi / 32) q[6], q[1];
+    cp(-pi / 16) q[5], q[1];
+    cp(-pi / 8) q[4], q[1];
+    cp(-pi / 4) q[3], q[1];
+    cp(-pi / 2) q[2], q[1];
     h q[1];
 
-    cr(-pi/64) q[6], q[0];
-    cr(-pi/32) q[5], q[0];
-    cr(-pi/16) q[4], q[0];
-    cr(-pi/ 8) q[3], q[0];
-    cr(-pi/ 4) q[2], q[0];
-    cr(-pi/ 2) q[1], q[0];
+    cp(-pi / 64) q[6], q[0];
+    cp(-pi / 32) q[5], q[0];
+    cp(-pi / 16) q[4], q[0];
+    cp(-pi / 8) q[3], q[0];
+    cp(-pi / 4) q[2], q[0];
+    cp(-pi / 2) q[1], q[0];
     h q[0];
 }
 
@@ -171,13 +160,13 @@ h c;
 x a;
 
 // controlled-U^(2^i)
-cr( 1*pi/3) c[0], a;
-cr( 2*pi/3) c[1], a;
-cr( 4*pi/3) c[2], a;
-cr( 8*pi/3) c[3], a;
-cr(16*pi/3) c[4], a;
-cr(32*pi/3) c[5], a;
-cr(64*pi/3) c[6], a;
+cp(1 * pi / 3) c[0], a;
+cp(2 * pi / 3) c[1], a;
+cp(4 * pi / 3) c[2], a;
+cp(8 * pi / 3) c[3], a;
+cp(16 * pi / 3) c[4], a;
+cp(32 * pi / 3) c[5], a;
+cp(64 * pi / 3) c[6], a;
 
 inv_qft(c);
 `
@@ -199,12 +188,7 @@ inv_qft(c);
 // gcd(pow(a, r/2)+1, N) = gcd(pow(7, 4/2)+1, 15) = 5.
 
 OPENQASM 3.0;
-
-gate x q { U(pi, 0, pi) q; gphase(-pi/2); }
-gate h q { U(pi/2.0, 0, pi) q; gphase(-pi/4); }
-gate cx c, t { ctrl @ U(pi, 0, pi) c, t; ctrl @ gphase(-pi/2) c; }
-gate ccx c0, c1, t { ctrl(2) @ U(pi, 0, pi) c0, c1, t; ctrl(2) @ gphase(-pi/2) c0, c1; }
-gate cr(theta) c, t { ctrl @ U(0, 0, theta) c, t; }
+include "stdgates.inc";
 
 def modexp(qubit[3] q, qubit[4] a) {
     // controlled-U^(2^0)
@@ -212,23 +196,23 @@ def modexp(qubit[3] q, qubit[4] a) {
     cx q[0], a[2];
 
     // controlled-U^(2^1)
-    cx        a[0], a[2];
+    cx a[0], a[2];
     ccx q[1], a[2], a[0];
-    cx        a[0], a[2];
+    cx a[0], a[2];
 
-    cx        a[3], a[1];
+    cx a[3], a[1];
     ccx q[1], a[1], a[3];
-    cx        a[3], a[1];
+    cx a[3], a[1];
 }
 
 def inv_qft(qubit[3] q) {
     h q[2];
 
-    cr(-pi/2) q[2], q[1];
+    cp(-pi / 2) q[2], q[1];
     h q[1];
 
-    cr(-pi/4) q[2], q[0];
-    cr(-pi/2) q[1], q[0];
+    cp(-pi / 4) q[2], q[0];
+    cp(-pi / 2) q[1], q[0];
     h q[0];
 }
 
@@ -259,63 +243,62 @@ measure a;
 // The solutions are [1,0,0,1] and [0,1,1,0].
 
 OPENQASM 3.0;
+include "stdgates.inc";
 
-gate x q { U(pi, 0, pi) q; gphase(-pi/2); }
-gate h q { U(pi/2.0, 0, pi) q; gphase(-pi/4); }
-gate cx q0, q1 { ctrl @ U(pi, 0, pi) q0, q1; ctrl @ gphase(-pi/2) q0; }
-gate xor q0, q1, q2 { cx q0, q2; cx q1, q2; }
-gate cccz c0, c1, c2, t { ctrl(3) @ U(0, 0, pi) c0, c1, c2, t; }
-gate ccccx c0, c1, c2, c3, t { ctrl(4) @ U(pi, 0, pi) c0, c1, c2, c3, t; ctrl(4) @ gphase(-pi/2) c0, c1, c2, c3; }
+gate xor q0, q1, q2 {
+    cx q0, q2;
+    cx q1, q2;
+}
 
-def oracle(qubit[4] r, qubit[4] s, qubit a) {
-    xor r[0], r[1], s[0];
-    xor r[2], r[3], s[1];
-    xor r[0], r[2], s[2];
-    xor r[1], r[3], s[3];
+def oracle(qubit[4] r, qubit[4] scratch, qubit a) {
+    xor r[0], r[1], scratch[0];
+    xor r[2], r[3], scratch[1];
+    xor r[0], r[2], scratch[2];
+    xor r[1], r[3], scratch[3];
 
-    ccccx s[0], s[1], s[2], s[3], a;
+    ctrl(4) @ x scratch[0], scratch[1], scratch[2], scratch[3], a;
 
-    xor r[1], r[3], s[3];
-    xor r[0], r[2], s[2];
-    xor r[2], r[3], s[1];
-    xor r[0], r[1], s[0];
+    xor r[1], r[3], scratch[3];
+    xor r[0], r[2], scratch[2];
+    xor r[2], r[3], scratch[1];
+    xor r[0], r[1], scratch[0];
 }
 
 def diffuser(qubit[4] r) {
     h r;
     x r;
-    cccz r[0], r[1], r[2], r[3];
+    ctrl(3) @ z r[0], r[1], r[2], r[3];
     x r;
     h r;
 }
 
-def G(qubit[4] r, qubit[4] s, qubit a) {
-    oracle(r, s, a);
+def G(qubit[4] r, qubit[4] scratch, qubit a) {
+    oracle(r, scratch, a);
     diffuser(r);
 }
 
 const int n = 4;
 qubit[n] r;
-qubit[4] s;
+qubit[4] scratch;
 qubit a;
 
 reset r;
-reset s;
+reset scratch;
 reset a;
 
 h r;
 x a;
 h a;
 
-int N = 2**n;
+int N = 2 ** n;
 int M = 2;
-int R = int(pi/4 * sqrt(float(N)/float(M)));
+int R = int(pi / 4 * sqrt(float(N) / float(M)));
 
-for int i in [0:R-1] {
-    G(r, s, a);
+for int i in [0:R - 1] {
+    G(r, scratch, a);
 }
 
-measure s;
+measure scratch;
 measure a;
 `,
     },
@@ -334,65 +317,63 @@ measure a;
 // 101: phi=0.6250, theta=0.7854; M=2.3431
 
 OPENQASM 3.0;
+include "stdgates.inc";
 
-gate x q { U(pi, 0, pi) q; gphase(-pi/2); }
-gate h q { U(pi/2.0, 0, pi) q; gphase(-pi/4); }
-gate cr(theta) c, t { ctrl @ U(0, 0, theta) c, t; }
-gate cx q0, q1 { ctrl @ U(pi, 0, pi) q0, q1; ctrl @ gphase(-pi/2) q0; }
-gate xor q0, q1, q2 { cx q0, q2; cx q1, q2; }
-gate ccccz c0, c1, c2, c3, t { ctrl(4) @ U(0, 0, pi) c0, c1, c2, c3, t; }
-gate cccccx c0, c1, c2, c3, c4, t { ctrl(5) @ U(pi, 0, pi) c0, c1, c2, c3, c4, t; ctrl(5) @ gphase(-pi/2) c0, c1, c2, c3, c4; }
+gate xor q0, q1, q2 {
+    cx q0, q2;
+    cx q1, q2;
+}
 
 // The oracle flips the phase when the following uniqueness constraints are satisfied:
 // a != b, c != d, a != c, and b != d.
-def oracle(qubit[4] r, qubit[4] s, qubit c, qubit a) {
-    xor r[0], r[1], s[0];
-    xor r[2], r[3], s[1];
-    xor r[0], r[2], s[2];
-    xor r[1], r[3], s[3];
+def oracle(qubit[4] r, qubit[4] scratch, qubit c, qubit a) {
+    xor r[0], r[1], scratch[0];
+    xor r[2], r[3], scratch[1];
+    xor r[0], r[2], scratch[2];
+    xor r[1], r[3], scratch[3];
 
-    cccccx s[0], s[1], s[2], s[3], c, a;
+    ctrl(5) @ x scratch[0], scratch[1], scratch[2], scratch[3], c, a;
 
-    xor r[1], r[3], s[3];
-    xor r[0], r[2], s[2];
-    xor r[2], r[3], s[1];
-    xor r[0], r[1], s[0];
+    xor r[1], r[3], scratch[3];
+    xor r[0], r[2], scratch[2];
+    xor r[2], r[3], scratch[1];
+    xor r[0], r[1], scratch[0];
 }
 
 def diffuser(qubit c, qubit[4] r) {
     h r;
     x r;
-    ccccz r[0], r[1], r[2], c, r[3];
+    ctrl(4) @ z r[0], r[1], r[2], c, r[3];
     x r;
     h r;
 }
 
-def controlledG(qubit[4] r, qubit[4] s, qubit c, qubit a) {
-    oracle(r, s, c, a);
+def controlledG(qubit[4] r, qubit[4] scratch, qubit c, qubit a) {
+    oracle(r, scratch, c, a);
     diffuser(c, r);
 }
 
 def inv_qft(qubit[3] q) {
     h q[2];
 
-    cr(-pi/2) q[2], q[1];
+    cp(-pi / 2) q[2], q[1];
     h q[1];
 
-    cr(-pi/4) q[2], q[0];
-    cr(-pi/2) q[1], q[0];
+    cp(-pi / 4) q[2], q[0];
+    cp(-pi / 2) q[1], q[0];
     h q[0];
 }
 
 const int n = 3;
 qubit[n] c;
 qubit[4] r;
-qubit[4] s;
+qubit[4] scratch;
 qubit a;
 
 // initialize
 reset c;
 reset r;
-reset s;
+reset scratch;
 reset a;
 
 h c;
@@ -400,16 +381,16 @@ h r;
 x a;
 h a;
 
-for int i in [0:n-1] {
-    for int j in [0:(1<<i)-1] {
-        controlledG(r, s, c[i], a);
+for int i in [0:n - 1] {
+    for int j in [0:(1 << i) - 1] {
+        controlledG(r, scratch, c[i], a);
     }
 }
 
 inv_qft(c);
 
 measure r;
-measure s;
+measure scratch;
 measure a;
 `,
     },
@@ -439,20 +420,25 @@ measure a;
 //   final state = 0.433013|0> + (-0.5 + 0.75i)|1>
 
 OPENQASM 3.0;
+include "stdgates.inc";
 
-gate Rx(theta) q { U(theta, -pi/2, pi/2) q; gphase(-theta/2); }
-gate W(theta) q { Rx(-2*theta) q; }
-gate S(phi) q { U(0, 0, -2*phi) q; }
+gate W(theta) q {
+    rx(-2 * theta) q;
+}
+
+gate S(phi) q {
+    U(0, 0, -2 * phi) q;
+}
 
 qubit q;
 reset q;
 
-const float theta = pi/6;
+const float theta = pi / 6;
 
 W(theta) q;
-S(pi/4)  q;
+S(pi / 4) q;
 W(theta) q;
-S(-pi/4) q;
+S(-pi / 4) q;
 W(theta) q;
 `,
     }
