@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { States } from "@/lib/http"
@@ -17,16 +17,58 @@ vi.mock("@/lib/clipboard", () => ({ copyToClipboard: vi.fn() }))
 vi.mock("@/lib/edit", () => ({
     edit: (id: string | undefined, setCode: (code: string) => void) => setCode(id ? `snippet:${id}` : "default code"),
 }))
-const states: States = { states: [
-    { binaryString: ["00"], probability: 0.25, amplitude: { real: 0.5 } },
-    { binaryString: ["11"], probability: 0.75, amplitude: { real: Math.sqrt(0.75) } },
-] }
+const states: States = {
+    states: [
+        { binaryString: ["00"], probability: 0.25, amplitude: { real: 0.5 } },
+        { binaryString: ["11"], probability: 0.75, amplitude: { real: Math.sqrt(0.75) } },
+    ]
+}
 const editor = () => screen.getByRole("textbox", { name: "OpenQASM code" })
 const run = () => fireEvent.click(screen.getByRole("button", { name: "Run" }))
 
 beforeEach(() => { vi.resetAllMocks(); vi.mocked(httpPost).mockResolvedValue(states) })
 
 describe("Playground workflow", () => {
+    it("formats the editor with the button between Run and Share", async () => {
+        vi.mocked(httpPost).mockResolvedValue({ code: "formatted code" })
+        render(<Playground />)
+        const buttons = screen.getAllByRole("button")
+        const format = screen.getByRole("button", { name: "Format" })
+        expect(buttons.indexOf(format)).toBe(buttons.indexOf(screen.getByRole("button", { name: "Run" })) + 1)
+        expect(buttons.indexOf(screen.getByRole("button", { name: "Share" }))).toBe(buttons.indexOf(format) + 1)
+        fireEvent.click(format)
+        await waitFor(() => expect(editor()).toHaveValue("formatted code"))
+        expect(httpPost).toHaveBeenCalledWith("/api/format", { code: "default code" })
+        expect(format).toBeEnabled()
+        expect(screen.getByText("Edited code")).toBeInTheDocument()
+    })
+
+    it("preserves edits made while formatting and disables repeated requests", async () => {
+        let resolve!: (value: { code: string }) => void
+        vi.mocked(httpPost).mockReturnValue(new Promise(done => { resolve = done }))
+        render(<Playground />)
+        const format = screen.getByRole("button", { name: "Format" })
+        fireEvent.click(format)
+        expect(format).toBeDisabled()
+        expect(format).toHaveAttribute("aria-busy", "true")
+        fireEvent.change(editor(), { target: { value: "new edits" } })
+        await act(async () => resolve({ code: "formatted old code" }))
+        expect(editor()).toHaveValue("new edits")
+        expect(format).toBeEnabled()
+    })
+
+    it("preserves code on format failure and allows retry", async () => {
+        vi.mocked(httpPost).mockRejectedValueOnce(new Error("offline"))
+        render(<Playground />)
+        fireEvent.click(screen.getByRole("button", { name: "Format" }))
+        expect(await screen.findByRole("alert")).toHaveTextContent("Could not format this code. offline")
+        expect(editor()).toHaveValue("default code")
+        vi.mocked(httpPost).mockResolvedValue({ code: "formatted code" })
+        fireEvent.click(screen.getByRole("button", { name: "Format" }))
+        await waitFor(() => expect(editor()).toHaveValue("formatted code"))
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+
     it("loads shared code", () => {
         render(<Playground snippetId="123" />)
         expect(editor()).toHaveValue("snippet:123")
@@ -110,7 +152,7 @@ describe("Playground workflow", () => {
     })
 
     it("shows share failures and leaves the editor intact", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => {})
+        vi.spyOn(console, "error").mockImplementation(() => { })
         vi.mocked(httpPost).mockRejectedValue(new Error("offline"))
         render(<Playground />)
         fireEvent.click(screen.getByRole("button", { name: "Share" }))
@@ -154,11 +196,12 @@ describe("Playground workflow", () => {
         fireEvent.change(editor(), { target: { value: "  " } })
         expect(screen.getByRole("button", { name: "Run" })).toBeDisabled()
         expect(screen.getByRole("button", { name: "Share" })).toBeDisabled()
+        expect(screen.getByRole("button", { name: "Format" })).toBeDisabled()
         expect(screen.getByText(/Enter code or choose an example/)).toBeInTheDocument()
     })
 
     it("places error details near the code and selects a reported line", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => {})
+        vi.spyOn(console, "error").mockImplementation(() => { })
         vi.mocked(httpPost).mockRejectedValue(new Error("HTTP 400: line 2: expected semicolon"))
         render(<Playground />)
         fireEvent.change(editor(), { target: { value: "OPENQASM 3.0;\ninvalid" } })

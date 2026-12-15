@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import * as Dialog from "@radix-ui/react-dialog"
 import * as AlertDialog from "@radix-ui/react-alert-dialog"
-import { Copy, LoaderCircle, Play, Share2, Table2 } from "lucide-react"
+import { Copy, LoaderCircle, Play, Share2, Table2, WandSparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Editor } from "@/components/editor"
 import { Result } from "@/components/result"
@@ -18,6 +18,7 @@ import { useMount } from "@/hooks/useMount"
 import { copyToClipboard } from "@/lib/clipboard"
 import { simulationError } from "@/lib/simulationError"
 import { edit } from "@/lib/edit"
+import { httpPost } from "@/lib/http"
 
 const panel = "flex min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800/50"
 const muted = "text-sm text-gray-600 dark:text-gray-400"
@@ -27,6 +28,8 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
     const [code, setCode] = useState("")
     const [baseline, setBaseline] = useState("")
     const [isCodeReady, setIsCodeReady] = useState(false)
+    const [isFormatting, setIsFormatting] = useState(false)
+    const [formatError, setFormatError] = useState<string | null>(null)
     const [pendingCode, setPendingCode] = useState<string | null>(null)
     const [sortMode, setSortMode] = useState<SortMode>("index")
     const [isResultTableOpen, setIsResultTableOpen] = useState(false)
@@ -65,6 +68,22 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
         setPendingCode(null)
     }
 
+    async function formatCode() {
+        if (isFormatting || !code.trim()) return
+        const source = code
+        setIsFormatting(true)
+        setFormatError(null)
+        try {
+            const formatted = await httpPost<{ code: string }>("/api/format", { code: source })
+            if (typeof formatted.code !== "string") throw new Error("Invalid format response")
+            setCode(current => current === source ? formatted.code : current)
+        } catch (err) {
+            setFormatError(err instanceof Error ? err.message : "An unknown error occurred")
+        } finally {
+            setIsFormatting(false)
+        }
+    }
+
     function jumpToError() {
         const editor = document.getElementById("code-editor") as HTMLTextAreaElement | null
         if (!editor || !errorLine) return
@@ -86,8 +105,8 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
             <div className="mt-3 grid min-w-0 gap-3 md:h-[80vh] md:min-h-[28rem] md:grid-cols-[minmax(0,13fr)_minmax(0,7fr)]">
                 <section className={panel} aria-labelledby="editor-title">
                     <h1 id="editor-title" className="sr-only">Circuit</h1>
-                    <div className="flex items-center gap-2 p-2">
-                        <div ref={exampleTrigger} className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 p-2">
+                        <div ref={exampleTrigger} className="min-w-0 flex-1 basis-full sm:basis-0">
                             <Examples code={code} setCode={loadExample} disabled={!isCodeReady} onContentMountChange={setIsExampleOpen} />
                         </div>
                         <span className="sr-only">{dirty ? "Edited code" : "Example circuit"}</span>
@@ -96,6 +115,9 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
                             title={stale ? "Code changed since last run — run to update results" : "Run current code"}
                             className="h-9 bg-blue-600 px-5 text-white hover:bg-blue-700">
                             {isLoading ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Play aria-hidden="true" />}Run
+                        </Button>
+                        <Button onClick={formatCode} disabled={isFormatting || !isCodeReady || !code.trim()} aria-busy={isFormatting} variant="outline" className="ml-auto h-9 sm:ml-0" title="Format current code">
+                            {isFormatting ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <WandSparkles aria-hidden="true" />}Format
                         </Button>
                         <Button onClick={() => share(code)} disabled={isSharing || !isCodeReady || !code.trim()} aria-busy={isSharing} variant="outline" className="h-9">
                             {isSharing ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Share2 aria-hidden="true" />}Share
@@ -108,6 +130,8 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
                     </div>}
                     {shareError && <p role="alert" className="mx-2 mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">Could not create a share link. {shareError}</p>}
 
+                    {formatError && <p role="alert" className="mx-2 mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">Could not format this code. {formatError}</p>}
+
                     {errorInfo && <div className="mx-2 mb-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200" role="alert">
                         <p className="font-semibold">{errorInfo.title}</p>
                         <p className="mt-1">{stale ? "These details refer to the previous run. Run your edited code to check it." : errorInfo.hint}</p>
@@ -117,7 +141,7 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
                     <div className="flex min-h-0 flex-1 flex-col px-2"><Editor code={code} setCode={setCode} errorLine={errorLine} /></div>
                     <div id="editor-help" className={muted + " flex flex-wrap justify-between gap-2 px-2 py-1.5 text-xs"}>
                         <span>Tab: indent · Esc: leave editor</span><span>{code.split("\n").length} lines</span>
-                        {isCodeReady && !code.trim() && <span className="w-full">Enter code or choose an example to run or share.</span>}
+                        {isCodeReady && !code.trim() && <span className="w-full">Enter code or choose an example to run, format or share.</span>}
                     </div>
                 </section>
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { NextRequest } from "next/server"
-import { simulate, share, edit, validate } from "./api"
+import { simulate, share, edit, validate, format } from "./api"
 
 describe("call", () => {
     beforeEach(() => {
@@ -10,6 +10,24 @@ describe("call", () => {
     afterEach(() => {
         vi.restoreAllMocks()
         vi.spyOn(console, "error").mockImplementation(() => { })
+    })
+
+    it("forwards format code and returns the formatted source", async () => {
+        vi.mocked(global.fetch).mockResolvedValueOnce(Response.json({ code: "qubit q;\n" }))
+        const response = await format(new NextRequest("http://localhost:3000/api/format", {
+            method: "POST",
+            body: JSON.stringify({ code: "qubit   q;" }),
+        }))
+        expect(response.status).toBe(200)
+        expect(await response.json()).toEqual({ code: "qubit q;\n" })
+        expect(global.fetch).toHaveBeenCalledWith(
+            "https://example.com/quasar.v1.QuasarService/Format",
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: "qubit   q;" }),
+            },
+        )
     })
 
     it("returns error when required key is missing", async () => {

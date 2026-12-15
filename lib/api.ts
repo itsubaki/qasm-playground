@@ -17,7 +17,12 @@ export async function validate(request: NextRequest) {
     return call(request, API.Validate);
 }
 
+export async function format(request: NextRequest) {
+    return call(request, API.Format);
+}
+
 const API = {
+    Format: { path: "Format", key: "code" } as const,
     Edit: { path: "Edit", key: "id" } as const,
     Share: { path: "Share", key: "code" } as const,
     Simulate: { path: "Simulate", key: "code" } as const,
