@@ -1,6 +1,18 @@
 import { Textarea } from "@/components/ui/textarea"
 import { useMemo, useRef } from "react"
+import { highlight } from "@/lib/highlight"
 import { cn } from "@/lib/utils"
+
+const font = { fontFamily: 'Monaco, "Menlo", "Ubuntu Mono", "Consolas", "Courier New", monospace' }
+const typography = "text-base leading-6 md:text-sm md:leading-5 lg:text-sm lg:leading-5"
+const colors = {
+    keyword: "text-purple-700 dark:text-purple-300",
+    type: "text-teal-700 dark:text-teal-300",
+    gate: "text-blue-700 dark:text-blue-300",
+    literal: "text-orange-700 dark:text-orange-300",
+    string: "text-green-700 dark:text-green-300",
+    comment: "text-gray-500 dark:text-gray-400",
+}
 
 export function Editor({
     code,
@@ -11,6 +23,10 @@ export function Editor({
     setCode: (code: string) => void,
     errorLine?: number,
 }) {
+    const highlightRef = useRef<HTMLPreElement>(null)
+    const highlighted = useMemo(() => highlight(code).map(({ text, kind }, index) =>
+        kind ? <span key={index} className={colors[kind]}>{text}</span> : text
+    ), [code])
     const textareaRef = useRef<HTMLTextAreaElement>(null)
     const lineNumbersRef = useRef<HTMLDivElement>(null)
     const lineNumbers = useMemo(() => Array.from({ length: code.split("\n").length }, (_, i) => i + 1), [code])
@@ -18,7 +34,11 @@ export function Editor({
 
     const scroll = () => {
         if (textareaRef.current && lineNumbersRef.current) {
-            lineNumbersRef.current.scrollTop = textareaRef.current.scrollTop
+            const { scrollTop, scrollLeft } = textareaRef.current
+            lineNumbersRef.current.scrollTop = scrollTop
+            if (highlightRef.current) {
+                highlightRef.current.style.transform = `translate(${-scrollLeft}px, ${-scrollTop}px)`
+            }
         }
     }
 
@@ -45,7 +65,7 @@ export function Editor({
 
     return (
         <div className={cn(
-            "relative flex-1 flex overflow-hidden",
+            "relative flex-1 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden",
             "min-h-0 border rounded-lg focus-within:ring-2 focus-within:ring-blue-500 focus-within:ring-offset-2 dark:ring-offset-gray-800",
             "border-gray-300",
             "dark:border-gray-600",
@@ -58,7 +78,7 @@ export function Editor({
             )}>
                 {lineNumbers.map((num) => (
                     <div key={num} className={cn(
-                        "text-base leading-6 md:text-sm md:leading-5 lg:text-sm lg:leading-5",
+                        typography,
                         "min-w-[3ch]",
                         "font-mono",
                         "text-gray-500",
@@ -70,6 +90,11 @@ export function Editor({
                 ))}
             </div>
 
+            <div aria-hidden="true" className="pointer-events-none col-start-2 row-start-1 overflow-hidden bg-white dark:bg-gray-900 forced-colors:invisible">
+                <pre ref={highlightRef} style={font} className={cn(
+                    typography, "whitespace-pre px-3 py-2 text-gray-900 dark:text-white",
+                )}>{highlighted}</pre>
+            </div>
             <Textarea
                 id="code-editor"
                 aria-label="OpenQASM code"
@@ -86,14 +111,14 @@ export function Editor({
                 onKeyDown={handleKeyDown}
                 onScroll={scroll}
                 placeholder="Enter your OpenQASM code here..."
-                style={{ fontFamily: 'Monaco, "Menlo", "Ubuntu Mono", "Consolas", "Courier New", monospace' }}
+                style={font}
                 className={cn(
-                    "text-base leading-6 md:text-sm md:leading-5 lg:text-sm lg:leading-5",
-                    "flex-1 whitespace-pre overflow-x-auto overflow-y-auto resize-none",
+                    typography,
+                    "relative col-start-2 row-start-1 whitespace-pre overflow-x-auto overflow-y-auto resize-none",
                     "font-mono",
                     "border-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0",
-                    "bg-white text-gray-900 placeholder-gray-500",
-                    "dark:bg-gray-900 dark:text-white dark:placeholder-gray-400",
+                    "bg-transparent text-transparent caret-gray-900 placeholder-gray-500 selection:bg-blue-400/30",
+                    "dark:caret-white dark:placeholder-gray-400 forced-colors:text-[CanvasText]",
                 )}
             />
         </div>

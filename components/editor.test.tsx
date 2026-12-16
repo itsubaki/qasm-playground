@@ -99,7 +99,7 @@ describe("Editor", () => {
         expect(screen.getByRole("textbox")).toHaveAttribute("rows", "20")
     })
 
-    it("syncs scroll position between textarea and line numbers", () => {
+    it("syncs line numbers and the highlight layer with textarea scrolling", () => {
         render(
             <Editor
                 code={"a\nb\nc\nd\ne\nf\ng"}
@@ -109,8 +109,23 @@ describe("Editor", () => {
 
         const textarea = screen.getByRole("textbox")
         const lineNumbers = textarea.parentElement!.querySelector("div")
-        fireEvent.scroll(textarea, { target: { scrollTop: 120 } })
+        const pre = textarea.parentElement!.querySelector("pre")!
+        fireEvent.scroll(textarea, { target: { scrollTop: 120, scrollLeft: 32 } })
+        expect(pre.style.transform).toBe("translate(-32px, -120px)")
         expect(lineNumbers!.scrollTop).toBe(120)
+    })
+
+    it("updates the highlighted source without exposing a second editor", () => {
+        const { container, rerender } = render(<Editor code="h q;" setCode={vi.fn()} />)
+        const pre = container.querySelector("pre")!
+        expect(pre.parentElement).toHaveAttribute("aria-hidden", "true")
+        expect(pre.querySelector("span")?.textContent).toBe("h")
+
+        const code = "measure q; // <b>test</b>\n"
+        rerender(<Editor code={code} setCode={vi.fn()} />)
+        expect(pre.textContent).toBe(code)
+        expect(pre.querySelector("b")).toBeNull()
+        expect(screen.getByRole("textbox")).toHaveValue(code)
     })
 
     it("includes dark mode styles", () => {
