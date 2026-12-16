@@ -70,19 +70,7 @@ measure a;
 OPENQASM 3.0;
 include "stdgates.inc";
 
-const int n = 3;
-
-def inv_qft(qubit[n] q) {
-    for int i in [n - 1:-1:0] {
-        for int j in [n - 1:-1:i + 1] {
-            cp(-pi / 2 ** (j - i)) q[j], q[i];
-        }
-
-        h q[i];
-    }
-}
-
-qubit[n] c;
+qubit[3] c;
 qubit a;
 
 reset c;
@@ -96,34 +84,29 @@ cp(1 * pi / 4) c[0], a;
 cp(2 * pi / 4) c[1], a;
 cp(4 * pi / 4) c[2], a;
 
-inv_qft(c);
+// inverse QFT
+h c[2];
+cp(-pi / 2) c[2], c[1];
+h c[1];
+cp(-pi / 4) c[2], c[0];
+cp(-pi / 2) c[1], c[0];
+h c[0];
 `
     },
     {
-        name: "Quantum Phase Estimation (U)",
-        code: `// Quantum Phase Estimation (U)
+        name: "Quantum Phase Estimation (P(π/3))",
+        code: `// Quantum Phase Estimation (P(π/3))
 //
-// Estimates the eigenphase of U(0,0,pi/3) using the |1> eigenstate.
-// U(0,0,theta) = diag{1, exp(i*theta)}
+// Estimates the eigenphase of P(pi/3) using the |1> eigenstate.
+// P(theta) = U(0,0,theta) = diag{1, exp(i*theta)}.
 //
-// U(0,0,pi/3)|1> = exp(i*pi/3)|1> = exp(i*2pi*1/6)|1>.
+// P(pi/3)|1> = exp(i*pi/3)|1> = exp(i*2pi*1/6)|1>.
 // The expected phase is phi = 1/6 = 0.001010101... in binary.
 
 OPENQASM 3.0;
 include "stdgates.inc";
 
 const int n = 7;
-
-def inv_qft(qubit[n] q) {
-    for int i in [n - 1:-1:0] {
-        for int j in [n - 1:-1:i + 1] {
-            cp(-pi / 2 ** (j - i)) q[j], q[i];
-        }
-
-        h q[i];
-    }
-}
-
 qubit[n] c;
 qubit a;
 
@@ -133,12 +116,19 @@ reset a;
 h c;
 x a;
 
-// controlled-U^(2^i)
+// controlled-P^(2^i)
 for int i in [0:n - 1] {
     cp(2 ** i * pi / 3) c[i], a;
 }
 
-inv_qft(c);
+// inverse QFT
+for int i in [n - 1:-1:0] {
+    for int j in [n - 1:-1:i + 1] {
+        cp(-pi / 2 ** (j - i)) c[j], c[i];
+    }
+
+    h c[i];
+}
 `
     },
     {
@@ -160,8 +150,6 @@ inv_qft(c);
 OPENQASM 3.0;
 include "stdgates.inc";
 
-const int n = 3;
-
 def modexp(qubit[3] q, qubit[4] a) {
     // controlled-U^(2^0)
     cx q[0], a[1];
@@ -177,9 +165,9 @@ def modexp(qubit[3] q, qubit[4] a) {
     cx a[3], a[1];
 }
 
-def inv_qft(qubit[n] q) {
-    for int i in [n - 1:-1:0] {
-        for int j in [n - 1:-1:i + 1] {
+def inv_qft(qubit[3] q) {
+    for int i in [2:-1:0] {
+        for int j in [2:-1:i + 1] {
             cp(-pi / 2 ** (j - i)) q[j], q[i];
         }
 
@@ -290,8 +278,6 @@ measure a;
 OPENQASM 3.0;
 include "stdgates.inc";
 
-const int n = 3;
-
 gate xor q0, q1, q2 {
     cx q0, q2;
     cx q1, q2;
@@ -326,16 +312,7 @@ def controlledG(qubit[4] r, qubit[4] scratch, qubit c, qubit a) {
     diffuser(c, r);
 }
 
-def inv_qft(qubit[n] q) {
-    for int i in [n - 1:-1:0] {
-        for int j in [n - 1:-1:i + 1] {
-            cp(-pi / 2 ** (j - i)) q[j], q[i];
-        }
-
-        h q[i];
-    }
-}
-
+const int n = 3;
 qubit[n] c;
 qubit[4] r;
 qubit[4] scratch;
@@ -358,7 +335,14 @@ for int i in [0:n - 1] {
     }
 }
 
-inv_qft(c);
+// inverse QFT
+for int i in [n - 1:-1:0] {
+    for int j in [n - 1:-1:i + 1] {
+        cp(-pi / 2 ** (j - i)) c[j], c[i];
+    }
+
+    h c[i];
+}
 
 measure r;
 measure scratch;
@@ -412,5 +396,45 @@ W(theta) q;
 S(-pi / 4) q;
 W(theta) q;
 `,
-    }
+    },
+    {
+        name: "Quantum Singular Value Transformation (Chebyshev T3)",
+        code: `// Quantum Singular Value Transformation (Chebyshev T3)
+//
+// Encodes A = diag(cos(pi/8), cos(pi/4)) in the ancilla |0> block of U.
+// For data basis state |j>, U acts on the ancilla as Ry(2*theta_j) Z,
+// with theta_0 = pi/8 and theta_1 = pi/4. U is its own inverse.
+//
+// The ancilla Z reflects about |0>. The sequence U Z U Z U acts as
+// Ry(6*theta_j) Z, so its ancilla |0> block has entries cos(3*theta_j).
+// This applies T_3(x) = 4*x^3 - 3*x to the singular values of A.
+//
+// With data initialized to |+>, the final amplitudes with ancilla = 0 are:
+//   |0,0>: cos(3*pi/8)/sqrt(2) ≈ 0.270598
+//   |0,1>: cos(3*pi/4)/sqrt(2) = -0.5
+// Basis labels are written as |ancilla,data>.
+
+OPENQASM 3.0;
+include "stdgates.inc";
+
+gate block_encode ancilla, data {
+    z ancilla;
+    ry(pi / 4) ancilla;
+    ctrl @ ry(pi / 4) data, ancilla;
+}
+
+qubit ancilla;
+qubit data;
+reset ancilla;
+reset data;
+
+h data;
+
+block_encode ancilla, data;
+z ancilla;
+block_encode ancilla, data;
+z ancilla;
+block_encode ancilla, data;
+`,
+    },
 ]

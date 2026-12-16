@@ -19,11 +19,12 @@ describe('Quantum examples', () => {
             'Bell State',
             'Quantum Teleportation',
             'Quantum Phase Estimation (T)',
-            'Quantum Phase Estimation (U)',
+            'Quantum Phase Estimation (P(π/3))',
             'Shor\'s Algorithm (N=15, a=7)',
             'Grover\'s Algorithm',
             'Quantum Counting',
             'Quantum Signal Processing',
+            'Quantum Singular Value Transformation (Chebyshev T3)',
         ]));
     });
 
