@@ -51,7 +51,7 @@ h psi;
 cx a, target;
 cz psi, target;
 
-// target = 0.92|0> + 0.27(1+i))|1>
+// target = 0.92|0> + 0.27(1+i)|1>
 measure psi;
 measure a;
 `,
