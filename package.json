@@ -17,6 +17,7 @@
         "@vercel/analytics": "latest",
         "@vercel/functions": "^4.0.0",
         "@vercel/speed-insights": "latest",
+        "antlr4": "4.13.2",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "lucide-react": "^1.91.0",

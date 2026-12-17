@@ -1,8 +1,23 @@
-import { render, screen, fireEvent, createEvent } from "@testing-library/react"
-import { describe, it, expect, vi } from "vitest"
+import { render, screen, fireEvent, createEvent, waitFor } from "@testing-library/react"
+import { afterEach, describe, it, expect, vi } from "vitest"
 import { Editor } from "./editor"
 
+vi.mock("next/navigation", () => ({
+    useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
 describe("Editor", () => {
+    afterEach(() => window.history.replaceState(null, "", "/"))
+
+    it.each(["", "?highlight", "?highlight=false", "?highlight=1", "?highlight=True"])(
+        "keeps plain text for %s", query => {
+            window.history.replaceState(null, "", "/" + query)
+            const { container } = render(<Editor code="h q;" setCode={vi.fn()} />)
+            expect(container.querySelector("pre")).toBeNull()
+            expect(screen.getByRole("textbox")).not.toHaveClass("text-transparent")
+        }
+    )
+
     it("renders correct line numbers", () => {
         render(
             <Editor
@@ -99,7 +114,8 @@ describe("Editor", () => {
         expect(screen.getByRole("textbox")).toHaveAttribute("rows", "20")
     })
 
-    it("syncs scroll position between textarea and line numbers", () => {
+    it("syncs line numbers and the highlight layer with textarea scrolling", async () => {
+        window.history.replaceState(null, "", "/?highlight=true")
         render(
             <Editor
                 code={"a\nb\nc\nd\ne\nf\ng"}
@@ -109,8 +125,26 @@ describe("Editor", () => {
 
         const textarea = screen.getByRole("textbox")
         const lineNumbers = textarea.parentElement!.querySelector("div")
-        fireEvent.scroll(textarea, { target: { scrollTop: 120 } })
+        await waitFor(() => expect(textarea).toHaveClass("text-transparent"))
+        const pre = textarea.parentElement!.querySelector("pre")!
+        fireEvent.scroll(textarea, { target: { scrollTop: 120, scrollLeft: 32 } })
+        expect(pre.style.transform).toBe("translate(-32px, -120px)")
         expect(lineNumbers!.scrollTop).toBe(120)
+    })
+
+    it("updates the highlighted source without exposing a second editor", async () => {
+        window.history.replaceState(null, "", "/p/example?x=1&highlight=true")
+        const { container, rerender } = render(<Editor code="h q;" setCode={vi.fn()} />)
+        await waitFor(() => expect(container.querySelector("pre")).toBeInTheDocument())
+        const pre = container.querySelector("pre")!
+        expect(pre.parentElement).toHaveAttribute("aria-hidden", "true")
+        expect(pre.querySelector("span")?.textContent).toBe("h")
+
+        const code = "measure q; // <b>test</b>\n"
+        rerender(<Editor code={code} setCode={vi.fn()} />)
+        expect(pre.textContent).toBe(code)
+        expect(pre.querySelector("b")).toBeNull()
+        expect(screen.getByRole("textbox")).toHaveValue(code)
     })
 
     it("includes dark mode styles", () => {
