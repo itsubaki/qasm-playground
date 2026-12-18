@@ -27,28 +27,38 @@ function hasGateOperand(tokens: Token[], index: number) {
     return operand === undefined || operand === Lexer.Identifier || operand === Lexer.HardwareQubit
 }
 
-function gateTokens(tokens: Token[]) {
-    const source = tokens.filter(token => token.channel === Token.DEFAULT_CHANNEL)
-    const declared = new Set<string>()
-    const gates = new Set<Token>()
-    for (const [i, token] of source.entries()) {
-        if (token.type === Lexer.Identifier && source[i - 1]?.type === Lexer.GATE) {
-            declared.add(token.text)
-            gates.add(token)
-        }
-    }
+type CallableKind = "gate" | "subroutine"
 
+function callableTokens(tokens: Token[]) {
+    const source = tokens.filter(token => token.channel === Token.DEFAULT_CHANNEL)
+    const declared = new Map<string, CallableKind>()
+    const kinds = new Map<Token, CallableKind>()
     for (const [i, token] of source.entries()) {
         if (token.type !== Lexer.Identifier) continue
-        if (i > 0 && !callPrefixes.has(source[i - 1].type)) continue
-        if (!standardGates.has(token.text) && !declared.has(token.text)) continue
-        if (hasGateOperand(source, i + 1)) gates.add(token)
+        const previous = source[i - 1]?.type
+        if (previous !== Lexer.GATE && previous !== Lexer.DEF) continue
+        const kind = previous === Lexer.GATE ? "gate" : "subroutine"
+        declared.set(token.text, kind)
+        kinds.set(token, kind)
     }
-    return gates
+
+    for (const [i, token] of source.entries()) {
+        if (token.type !== Lexer.Identifier || kinds.has(token)) continue
+        const kind = declared.get(token.text)
+        // Subroutine calls can also appear inside expressions.
+        if (kind === "subroutine") {
+            if (source[i + 1]?.type === Lexer.LPAREN) kinds.set(token, kind)
+            continue
+        }
+        if (i > 0 && !callPrefixes.has(source[i - 1].type)) continue
+        if (kind !== "gate" && !standardGates.has(token.text)) continue
+        if (hasGateOperand(source, i + 1)) kinds.set(token, "gate")
+    }
+    return kinds
 }
 
-function tokenKind(type: number, isGate: boolean) {
-    if (isGate) return "gate"
+function tokenKind(type: number, callable?: CallableKind) {
+    if (callable) return callable
     if (type >= Lexer.QREG && type <= Lexer.STRETCH) return "type"
     if (type >= Lexer.OPENQASM && type <= Lexer.BARRIER) return "keyword"
     switch (type) {
@@ -80,12 +90,12 @@ export function highlight(code: string) {
     const lexer = new Lexer(new CharStream(code, false))
     lexer.removeErrorListeners()
     const tokens = lexer.getAllTokens()
-    const gates = gateTokens(tokens)
+    const callables = callableTokens(tokens)
     const segments: Segment[] = []
     let offset = 0
     for (const token of tokens) {
         const text = code.slice(token.start, token.stop + 1)
-        const kind = tokenKind(token.type, gates.has(token))
+        const kind = tokenKind(token.type, callables.get(token))
         if (!kind) continue
 
         // Preserve skipped whitespace and incomplete input between colored tokens.
