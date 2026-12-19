@@ -9,6 +9,7 @@ const colors = {
     keyword: "text-purple-700 dark:text-purple-300",
     type: "text-teal-700 dark:text-teal-300",
     gate: "text-blue-700 dark:text-blue-300",
+    subroutine: "text-blue-700 dark:text-blue-300",
     literal: "text-orange-700 dark:text-orange-300",
     string: "text-green-700 dark:text-green-300",
     comment: "text-gray-500 dark:text-gray-400",
