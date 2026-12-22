@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, createEvent, waitFor } from "@testing-library/react"
 import { afterEach, describe, it, expect, vi } from "vitest"
 import { Editor } from "./editor"
+import { useState } from "react"
 
 vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(window.location.search),
@@ -29,6 +30,40 @@ describe("Editor", () => {
         expect(screen.getByText("1")).toBeInTheDocument()
         expect(screen.getByText("2")).toBeInTheDocument()
         expect(screen.getByText("3")).toBeInTheDocument()
+    })
+
+    it("folds declaration bodies, preserving original line numbers and source", () => {
+        const code = "gate g q {\n    h q;\n}\n// def fake() {\ndef f() {\n    if (true) {\n        return;\n    }\n}\ng q;"
+        const setCode = vi.fn()
+        render(<Editor code={code} setCode={setCode} />)
+        const textarea = screen.getByRole("textbox")
+        fireEvent.click(screen.getByRole("button", { name: "Fold line 1" }))
+        expect(textarea).toHaveValue("gate g q {\n// def fake() {\ndef f() {\n    if (true) {\n        return;\n    }\n}\ng q;")
+        expect(screen.queryByText("2")).not.toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Fold line 5" })).toBeInTheDocument()
+        fireEvent.keyDown(textarea, { key: "k", metaKey: true })
+        fireEvent.keyDown(textarea, { key: "0", metaKey: true })
+        expect(textarea).toHaveValue("gate g q {\n// def fake() {\ndef f() {\ng q;")
+        expect(screen.getByText("10")).toBeInTheDocument()
+        fireEvent.keyDown(textarea, { key: "k", metaKey: true })
+        fireEvent.keyDown(textarea, { key: "j", metaKey: true })
+        expect(textarea).toHaveValue(code)
+        expect(setCode).not.toHaveBeenCalled()
+    })
+
+    it("preserves folded source when editing visible lines", () => {
+        const initial = "gate g q {\n    h q;\n}\ng q;"
+        function ControlledEditor() {
+            const [code, setCode] = useState(initial)
+            return <Editor code={code} setCode={setCode} />
+        }
+        render(<ControlledEditor />)
+        const textarea = screen.getByRole("textbox")
+        fireEvent.click(screen.getByRole("button", { name: "Fold line 1" }))
+        fireEvent.change(textarea, { target: { value: "gate g q {\ng r;", selectionEnd: 14 } })
+        expect(screen.getByRole("button", { name: "Expand line 1" })).toBeInTheDocument()
+        fireEvent.click(screen.getByRole("button", { name: "Expand line 1" }))
+        expect(textarea).toHaveValue("gate g q {\n    h q;\n}\ng r;")
     })
 
     it("calls setCode when text is entered", () => {

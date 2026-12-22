@@ -34,6 +34,7 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
     const [sortMode, setSortMode] = useState<SortMode>("index")
     const [isResultTableOpen, setIsResultTableOpen] = useState(false)
     const [isExampleOpen, setIsExampleOpen] = useState(false)
+    const editorRef = useRef<{ jumpToLine: (line: number) => void }>(null)
     const exampleTrigger = useRef<HTMLDivElement>(null)
     const { isMounted } = useMount()
     const { sharedURL, share, isSharing, sharedCode, shareError } = useShareURL()
@@ -85,13 +86,7 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
     }
 
     function jumpToError() {
-        const editor = document.getElementById("code-editor") as HTMLTextAreaElement | null
-        if (!editor || !errorLine) return
-        const start = code.split("\n").slice(0, errorLine - 1).reduce((offset, line) => offset + line.length + 1, 0)
-        editor.focus()
-        editor.setSelectionRange(start, start + (code.split("\n")[errorLine - 1]?.length ?? 0))
-        editor.scrollTop = (errorLine - 1) * parseFloat(getComputedStyle(editor).lineHeight)
-        editor.dispatchEvent(new Event("scroll"))
+        if (errorLine) editorRef.current?.jumpToLine(errorLine)
     }
 
     if (!isMounted) return null
@@ -138,9 +133,9 @@ export default function Playground({ snippetId }: { snippetId?: string }) {
                         {errorLine && <Button variant="outline" className="mt-2 h-9" onClick={jumpToError}>Go to line {errorLine}</Button>}
                         <details className="mt-2"><summary className="cursor-pointer py-2">Server details</summary><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words py-2 font-mono">{error}</pre><Button variant="outline" className="h-9" onClick={() => copyToClipboard(error!)}>Copy error</Button></details>
                     </div>}
-                    <div className="flex min-h-0 flex-1 flex-col px-2"><Editor code={code} setCode={setCode} errorLine={errorLine} /></div>
+                    <div className="flex min-h-0 flex-1 flex-col px-2"><Editor ref={editorRef} code={code} setCode={setCode} errorLine={errorLine} /></div>
                     <div id="editor-help" className={muted + " flex flex-wrap justify-between gap-2 px-2 py-1.5 text-xs"}>
-                        <span>Tab: indent · Esc: leave editor</span><span>{code.split("\n").length} lines</span>
+                        <span>Tab: indent · Esc: leave editor · Cmd/Ctrl+K, Cmd/Ctrl+0 / J: fold / unfold all</span><span>{code.split("\n").length} lines</span>
                         {isCodeReady && !code.trim() && <span className="w-full">Enter code or choose an example to run, format or share.</span>}
                     </div>
                 </section>
