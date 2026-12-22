@@ -5,14 +5,30 @@ export type FoldRange = {
     lastLine: number
 }
 
-// Ignore braces and declaration keywords in comments, strings and annotations.
+// Scan comments and declarations while ignoring braces in strings and annotations.
 export function foldRanges(code: string): FoldRange[] {
-    const tokens = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|^[ \t]*(?:#?pragma\b|@[\w.]+)[^\n]*|[\p{L}\p{N}_]+|[{};]/gmu
+    const tokens = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|(?![\s\S]))|"(?:\\.|[^"\\\n])*"?|^[ \t]*(?:#?pragma\b|@[\w.]+)[^\n]*|[\p{L}\p{N}_]+|[{};]/gmu
     const stack: (number | undefined)[] = []
     const ranges: FoldRange[] = []
     let declaration: number | undefined
+    let commentRange: FoldRange | undefined
     for (const match of code.matchAll(tokens)) {
         const token = match[0]
+        if (token.startsWith("//")) {
+            const lineStart = code.lastIndexOf("\n", match.index - 1) + 1
+            if (/^[ \t]*$/.test(code.slice(lineStart, match.index))) {
+                const end = match.index + token.length
+                if (commentRange && /^\n[ \t]*$/.test(code.slice(commentRange.end, match.index))) {
+                    if (commentRange.line === commentRange.lastLine) ranges.push(commentRange)
+                    commentRange.end = end
+                    commentRange.lastLine++
+                } else {
+                    const line = code.slice(0, match.index).split("\n").length
+                    commentRange = { line, start: end, end, lastLine: line }
+                }
+            }
+            continue
+        }
         if (token === "gate" || token === "def") declaration = match.index
         else if (token === ";") declaration = undefined
         else if (token === "{") {

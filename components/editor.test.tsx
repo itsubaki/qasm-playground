@@ -66,6 +66,35 @@ describe("Editor", () => {
         expect(textarea).toHaveValue("gate g q {\n    h q;\n}\ng r;")
     })
 
+    it("folds consecutive full-line comments and keeps their first line visible", () => {
+        const code = "// Header\n// More detail\n// Last detail\n\n// Single line\ngate g q {\n    // Inner comment\n    // More detail\n    h q; // Inline comment\n    x q; // Another inline comment\n}"
+        const setCode = vi.fn()
+        render(<Editor code={code} setCode={setCode} />)
+        const textarea = screen.getByRole("textbox")
+        fireEvent.click(screen.getByRole("button", { name: "Fold line 1" }))
+        expect(textarea).toHaveValue(code.replace("\n// More detail\n// Last detail", ""))
+        expect(screen.queryByText("2")).not.toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Fold line 5" })).not.toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Fold line 9" })).not.toBeInTheDocument()
+        fireEvent.click(screen.getByRole("button", { name: "Fold line 7" }))
+        expect(textarea).toHaveValue(code.replace("\n// More detail\n// Last detail", "").replace("\n    // More detail", ""))
+        fireEvent.click(screen.getByRole("button", { name: "Expand line 1" }))
+        expect(textarea).toHaveValue(code.replace("\n    // More detail", ""))
+        fireEvent.keyDown(textarea, { key: "k", metaKey: true })
+        fireEvent.keyDown(textarea, { key: "0", metaKey: true })
+        expect(textarea).toHaveValue("// Header\n\n// Single line\ngate g q {")
+        fireEvent.keyDown(textarea, { key: "k", metaKey: true })
+        fireEvent.keyDown(textarea, { key: "j", metaKey: true })
+        expect(textarea).toHaveValue(code)
+        expect(setCode).not.toHaveBeenCalled()
+    })
+
+    it("does not fold apparent line comments inside block comments", () => {
+        render(<Editor code={"/*\n// first\n// second\n*/\n// real comment\n// another"} setCode={vi.fn()} />)
+        expect(screen.queryByRole("button", { name: "Fold line 2" })).not.toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Fold line 5" })).toBeInTheDocument()
+    })
+
     it("calls setCode when text is entered", () => {
         const setCode = vi.fn()
 
