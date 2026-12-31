@@ -9,7 +9,7 @@ export function Notes() {
                     <code className="px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-800 font-mono text-xs text-gray-800 dark:text-gray-200">
                         ?highlight=true
                     </code>{' '}
-                    to the URL to highlight decoding.
+                    to the URL to enable syntax highlighting.
                 </li>
             </ul>
         </div>
